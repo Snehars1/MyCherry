@@ -1,0 +1,34 @@
+# === Secrets & Environment ===
+.env
+.env.*
+!.env.example
+
+# === Python ===
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+
+# === Virtual Environment ===
+.venv/
+venv/
+env/
+ENV/
+
+# === IDE & Editor ===
+.vscode/
+.idea/
+*.swp
+*.swo
+*.DS_Store
+
+# === Logs & Temp ===
+*.log
+*.tmp
+uploads/
+temp/
