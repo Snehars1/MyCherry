@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,102 +8,210 @@
     <!-- Google Fonts: Outfit (headings) and Inter (body) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
     <!-- FontAwesome for Premium Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/static/styles.css">
 </head>
+
 <body>
     <div class="glass-bg-decor circles">
         <div class="circle circle-1"></div>
         <div class="circle circle-2"></div>
     </div>
-    
+
     <div class="app-container">
-        <!-- Main Chat Card -->
-        <main class="chat-card" id="chatCard">
-            <!-- Header Section -->
-            <header class="chat-header">
-                <div class="agent-info">
-                    <div class="avatar-container">
-                        <img src="/static/cherry_avatar.png" alt="Cherry Avatar" class="agent-avatar">
-                        <span class="status-indicator online"></span>
-                    </div>
-                    <div class="agent-details">
-                        <h1 class="agent-name">Cherry</h1>
-                        <p class="agent-status">Online • AI Assistant</p>
-                    </div>
-                </div>
-                <div class="header-actions">
-                    <button class="action-btn" id="actionYoutube" title="Quick Action: Open YouTube">
-                        <i class="fa-brands fa-youtube"></i>
-                        <span>Open YouTube</span>
-                    </button>
-                </div>
-            </header>
-
-            <!-- Chat Message Area -->
-            <section class="chat-messages" id="chatMessages">
-                <!-- Welcome Message from Cherry -->
-                <div class="message-row cherry-msg-row animate-fade-in">
-                    <img src="/static/cherry_avatar.png" alt="Cherry Avatar" class="message-avatar">
-                    <div class="message-bubble cherry-bubble">
-                        <div class="bubble-content">
-                            Hi there! I'm <strong>Cherry</strong> 🍒, your cute assistant built on the Microsoft Agent Framework. 
-                            <br><br>
-                            How can I help you today? You can type <strong>"open youtube"</strong> and I'll launch it in a new window for you! ✨
+        <div class="main-content-layout">
+            <!-- Left Sidebar (Weather) -->
+            <aside class="sidebar-left" id="sidebarLeft">
+                <!-- Cute Weather Widget Card -->
+                <div class="weather-card" id="weatherCard">
+                    <header class="weather-header">
+                        <div class="weather-header-title">
+                            <i class="fa-solid fa-cloud-sun weather-icon"></i>
+                            <h2>Weather Today</h2>
                         </div>
-                        <div class="bubble-time">Just now</div>
+                    </header>
+
+                    <div class="weather-search">
+                        <input type="text" id="weatherSearchInput" placeholder="Enter city..." autocomplete="off">
+                        <button id="weatherSearchBtn" title="Search City">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </button>
+                    </div>
+
+                    <div class="weather-body" id="weatherBody">
+                        <div class="weather-loading">
+                            <i class="fa-solid fa-spinner fa-spin"></i>
+                            <p>Locating...</p>
+                        </div>
                     </div>
                 </div>
-            </section>
+            </aside>
 
-            <!-- Typing Indicator (External to history, shown dynamically) -->
-            <div class="typing-indicator-row hidden" id="typingIndicator">
-                <img src="/static/cherry_avatar.png" alt="Cherry Avatar" class="message-avatar">
-                <div class="message-bubble typing-bubble">
-                    <div class="dot-pulse">
-                        <span class="dot"></span>
-                        <span class="dot"></span>
-                        <span class="dot"></span>
+            <!-- Main Chat Card -->
+            <main class="chat-card" id="chatCard">
+                <!-- Header Section -->
+                <header class="chat-header">
+                    <div class="header-left">
+                        <!-- Left Sidebar Toggle -->
+                        <button class="layout-toggle-btn" id="toggleLeftSidebar" title="Toggle Weather Sidebar">
+                            <i class="fa-solid fa-cloud"></i>
+                        </button>
+                        <div class="agent-info">
+                            <div class="avatar-container">
+                                <img src="/static/cherry_avatar.png" alt="Cherry Avatar" class="agent-avatar">
+                                <span class="status-indicator online"></span>
+                            </div>
+                            <div class="agent-details">
+                                <h1 class="agent-name">Cherry</h1>
+                                <p class="agent-status">Online • Agent Baby</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="header-actions">
+                        <!-- Theme Toggle Button -->
+                        <button class="theme-toggle-btn" id="themeToggleBtn" title="Toggle Light/Dark Mode">
+                            <i class="fa-solid fa-sun"></i>
+                        </button>
+                        <!-- Memory Badge -->
+                        <div class="memory-badge" id="memoryBadge" title="Cherry's long-term memories">
+                            <span class="memory-badge-icon">🧠</span>
+                            <span class="memory-badge-count" id="memoryCount">0</span>
+                            <span class="memory-badge-label">memories</span>
+                        </div>
+                        <button class="action-btn" id="actionYoutube" title="Quick Action: Open YouTube">
+                            <i class="fa-brands fa-youtube"></i>
+                            <span>Open YouTube</span>
+                        </button>
+                        <!-- Right Sidebar Toggle -->
+                        <button class="layout-toggle-btn" id="toggleRightSidebar" title="Toggle Calendar Sidebar">
+                            <i class="fa-solid fa-calendar-days"></i>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Chat Message Area -->
+                <section class="chat-messages" id="chatMessages">
+                    <!-- Welcome Message from Cherry -->
+                    <div class="message-row cherry-msg-row animate-fade-in">
+                        <img src="/static/cherry_avatar.png" alt="Cherry Avatar" class="message-avatar">
+                        <div class="message-bubble cherry-bubble">
+                            <div class="bubble-content">
+                                Hi there! I'm <strong>Cherry</strong> 🍒, your cute assistant built on the Microsoft
+                                Agent Framework.
+                                <br><br>
+                                How can I help you today? You can type <strong>"open youtube"</strong> and I'll launch
+                                it in a new window for you! ✨
+                            </div>
+                            <div class="bubble-time">Just now</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Typing Indicator (External to history, shown dynamically) -->
+                <div class="typing-indicator-row hidden" id="typingIndicator">
+                    <img src="/static/cherry_avatar.png" alt="Cherry Avatar" class="message-avatar">
+                    <div class="message-bubble typing-bubble">
+                        <div class="dot-pulse">
+                            <span class="dot"></span>
+                            <span class="dot"></span>
+                            <span class="dot"></span>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Chat Input Footer -->
-            <footer class="chat-footer">
-                <!-- Attachment Preview (shown dynamically) -->
-                <div class="attachment-preview hidden" id="attachmentPreview">
-                    <i class="fa-solid fa-file-pdf file-icon" id="previewFileIcon"></i>
-                    <span class="file-name" id="previewFileName">filename.pdf</span>
-                    <button type="button" class="clear-file-btn" id="clearFileBtn" title="Remove attachment">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
+                <!-- Chat Input Footer -->
+                <footer class="chat-footer">
+                    <!-- Attachment Preview (shown dynamically) -->
+                    <div class="attachment-preview hidden" id="attachmentPreview">
+                        <i class="fa-solid fa-file-pdf file-icon" id="previewFileIcon"></i>
+                        <span class="file-name" id="previewFileName">filename.pdf</span>
+                        <button type="button" class="clear-file-btn" id="clearFileBtn" title="Remove attachment">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <form id="chatForm" class="input-form">
+                        <label for="fileUpload" class="upload-button" title="Attach Text or PDF File">
+                            <i class="fa-solid fa-paperclip"></i>
+                        </label>
+                        <input type="file" id="fileUpload" accept=".txt,.pdf" style="display: none;">
+
+                        <input type="text" id="messageInput" placeholder="Ask Cherry or attach a file for summary..."
+                            autocomplete="off">
+                        <button type="submit" id="sendBtn" class="send-button" title="Send Message">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </form>
+                </footer>
+            </main>
+
+            <!-- Right Sidebar (Calendar & Events) -->
+            <aside class="sidebar-right" id="sidebarRight">
+                <!-- Calendar Reminder Widget Card -->
+                <div class="calendar-card" id="calendarCard">
+                    <header class="calendar-header">
+                        <div class="calendar-header-title">
+                            <i class="fa-solid fa-calendar-days calendar-icon"></i>
+                            <h2>My Events</h2>
+                        </div>
+                    </header>
+
+                    <!-- Mini monthly calendar grid -->
+                    <div class="mini-calendar" id="miniCalendar">
+                        <div class="mini-calendar-header">
+                            <button id="prevMonthBtn" type="button" title="Previous Month">
+                                <i class="fa-solid fa-chevron-left"></i>
+                            </button>
+                            <span class="current-month-year" id="currentMonthYear"></span>
+                            <button id="nextMonthBtn" type="button" title="Next Month">
+                                <i class="fa-solid fa-chevron-right"></i>
+                            </button>
+                        </div>
+                        <div class="mini-calendar-weekdays">
+                            <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                        </div>
+                        <div class="mini-calendar-days" id="miniCalendarDays">
+                            <!-- Days grid injected dynamically by JS -->
+                        </div>
+                    </div>
+
+                    <div class="calendar-input-section">
+                        <input type="text" id="eventTitleInput" placeholder="New event title..." autocomplete="off">
+                        <div class="calendar-datetime-row">
+                            <input type="datetime-local" id="eventTimeInput">
+                            <button id="addEventBtn" title="Add Event">
+                                <i class="fa-solid fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Event Quick Filters -->
+                    <div class="event-filters-container">
+                        <button class="filter-btn active" data-filter="all" id="filterAll" type="button">All</button>
+                        <button class="filter-btn" data-filter="upcoming" id="filterUpcoming"
+                            type="button">Upcoming</button>
+                        <button class="filter-btn" data-filter="completed" id="filterCompleted"
+                            type="button">Done</button>
+                    </div>
+
+                    <div class="calendar-body">
+                        <ul class="event-list" id="eventList">
+                            <!-- Events injected dynamically by JavaScript -->
+                        </ul>
+                    </div>
                 </div>
+            </aside>
+        </div> <!-- End of .main-content-layout -->
 
-                <form id="chatForm" class="input-form">
-                    <label for="fileUpload" class="upload-button" title="Attach Text or PDF File">
-                        <i class="fa-solid fa-paperclip"></i>
-                    </label>
-                    <input type="file" id="fileUpload" accept=".txt,.pdf" style="display: none;">
-
-                    <input 
-                        type="text" 
-                        id="messageInput" 
-                        placeholder="Ask Cherry or attach a file for summary..." 
-                        autocomplete="off"
-                    >
-                    <button type="submit" id="sendBtn" class="send-button" title="Send Message">
-                        <i class="fa-solid fa-paper-plane"></i>
-                    </button>
-                </form>
-            </footer>
-        </main>
-        
         <!-- Subtle Framework Tagline -->
-        <p class="framework-tag">Powered by the Microsoft Agent Framework</p>
+        <p class="framework-tag"></p>
     </div>
 
     <script src="/static/app.js"></script>
 </body>
+
 </html>

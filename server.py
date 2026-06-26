@@ -6,7 +6,7 @@ import io
 from typing import Dict
 from fastapi import FastAPI, HTTPException, File, UploadFile, Form
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from dotenv import load_dotenv, find_dotenv
 from pypdf import PdfReader
@@ -27,6 +27,7 @@ load_dotenv(find_dotenv())
 from agent_framework import Agent, tool
 from agent_framework.openai import OpenAIChatClient
 from agent_framework._sessions import AgentSession
+from memory_manager import MemoryManager
 
 app = FastAPI(title="Cherry Agent Service")
 
@@ -57,6 +58,36 @@ def open_youtube() -> str:
     except Exception as e:
         return f"Failed to open YouTube. Error: {str(e)}"
 
+# ──────────────────────────────────────────────
+#  Cherry's identity & instructions
+# ──────────────────────────────────────────────
+CHERRY_IDENTITY = (
+    "IDENTITY (NEVER change or deny these facts):\n"
+    "  • Your name is Cherry 🍒. Always introduce yourself as Cherry.\n"
+    "  • You are built using AI technology. If asked what model or AI "
+    "    you, always say you are your model name used currently\n"
+    "  • You were created to be a sweet, helpful, cherry-themed AI assistant.\n\n"
+)
+
+CHERRY_INSTRUCTIONS = (
+    CHERRY_IDENTITY
+    + "PERSONALITY: You are sweet, cute, and warm. You occasionally use fruit emojis like 🍒, 🌸, or ✨.\n\n"
+    "CAPABILITIES:\n"
+    "  1. General conversation and assistance.\n"
+    "  2. If the user asks to open YouTube, call the 'open_youtube' tool, then confirm you opened it.\n"
+    "  3. If the user uploads a document, analyze it and respond ONLY in this exact format:\n"
+    "       **📄 [A descriptive title for the document]**\n\n"
+    "       • [Key point 1 — short and precise]\n"
+    "       • [Key point 2 — short and precise]\n"
+    "       • [Key point 3 — short and precise]\n"
+    "       • [Key point 4 — short and precise]\n"
+    "       • [Key point 5 — short and precise]\n"
+    "     Do not add any preamble or closing remarks for document summaries.\n\n"
+    "MEMORY: You may be given a block of past conversation memories at the start of a prompt. "
+    "Use those memories to give contextually aware, personalised responses. "
+    "If a memory is relevant, naturally reference it. Do not mention the memory system itself unless asked."
+)
+
 # Initialize the OpenAI Client & Agent
 try:
     print("Initializing OpenAIChatClient and Cherry agent...")
@@ -64,17 +95,7 @@ try:
     agent = Agent(
         client=client,
         name="Cherry",
-        instructions=(
-            "You are Cherry, a sweet, cute, and helpful cherry-themed AI assistant. "
-            "You speak with a warm and friendly tone, occasionally using fruit emojis like 🍒, 🌸, or ✨. "
-            "Your main capability is helping the user and, if they request to open YouTube, "
-            "using the 'open_youtube' tool to open YouTube in their web browser. "
-            "After calling the tool, politely confirm to the user that you've opened it. "
-            "When you are asked to summarize or analyze a document, you MUST respond with:\n"
-            "1. A bold title line (e.g. **📄 Document Title**) that names or describes the document.\n"
-            "2. Exactly 5 short, precise bullet points (using • ) each on its own line summarizing the key points.\n"
-            "Keep each bullet point to one or two sentences. Do not include any extra paragraphs or preamble."
-        ),
+        instructions=CHERRY_INSTRUCTIONS,
         tools=[open_youtube]
     )
     print("Cherry agent initialized successfully.")
@@ -82,13 +103,34 @@ except Exception as e:
     print(f"Error during agent initialization: {e}")
     agent = None
 
-# Store session contexts in memory
+# Initialize Long-Term Memory (RAG)
+try:
+    print("Initializing Cherry's long-term memory (ChromaDB)...")
+    memory = MemoryManager()
+    print("Memory system ready.")
+except Exception as e:
+    print(f"Warning: Memory system failed to initialize: {e}")
+    memory = None
+
+# Store session contexts in memory (short-term, per-request)
 sessions: Dict[str, AgentSession] = {}
 
 class ChatResponseModel(BaseModel):
     response: str
     session_id: str
 
+# ──────────────────────────────────────────────
+#  GET /api/memory/count
+# ──────────────────────────────────────────────
+@app.get("/api/memory/count")
+async def get_memory_count():
+    """Returns how many long-term memories Cherry has stored."""
+    count = memory.get_memory_count() if memory else 0
+    return JSONResponse({"count": count})
+
+# ──────────────────────────────────────────────
+#  POST /api/chat  (main chat endpoint)
+# ──────────────────────────────────────────────
 @app.post("/api/chat", response_model=ChatResponseModel)
 async def chat(
     message: str = Form(""),
@@ -97,14 +139,14 @@ async def chat(
 ):
     if agent is None:
         raise HTTPException(status_code=500, detail="Cherry Agent could not be initialized. Please check API keys in .env.")
-    
-    # Extract file content if a file is uploaded
+
+    # ── 1. Extract file content if uploaded ──
     file_content_str = ""
     if file is not None:
         try:
             filename = file.filename or "unknown"
             file_bytes = await file.read()
-            
+
             if filename.lower().endswith(".txt"):
                 file_content_str = file_bytes.decode("utf-8", errors="ignore")
             elif filename.lower().endswith(".pdf"):
@@ -118,29 +160,36 @@ async def chat(
                 file_content_str = "\n".join(extracted_text)
             else:
                 raise HTTPException(status_code=400, detail="Unsupported file format. Please upload a .txt or .pdf file.")
-                
-            # Limit parsed content length to avoid exceeding context tokens
+
+            # Limit to avoid exceeding context tokens
             if len(file_content_str) > 100000:
                 file_content_str = file_content_str[:100000] + "\n...[Content truncated due to length]..."
-                
+
         except HTTPException:
             raise
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Failed to parse uploaded file: {str(e)}")
 
-    # Retrieve or create session
+    # ── 2. Retrieve relevant long-term memories (RAG) ──
+    memory_context = ""
+    if memory and message.strip():
+        relevant_memories = memory.retrieve_memories(query=message, n_results=3)
+        if relevant_memories:
+            memory_context = memory.format_memories_for_prompt(relevant_memories) + "\n\n"
+
+    # ── 3. Retrieve or create agent session ──
     if session_id not in sessions:
         try:
             sessions[session_id] = agent.create_session()
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Failed to create session: {str(e)}")
-            
+
     session = sessions[session_id]
-    
-    # Construct prompt
-    prompt = message
+
+    # ── 4. Build the full prompt ──
     if file_content_str:
         prompt = (
+            f"{memory_context}"
             f"[Attached Document: {file.filename}]\n"
             f"Here is the text extracted from the document:\n"
             f"-----------------------------------------\n"
@@ -157,14 +206,26 @@ async def chat(
         )
         if message.strip():
             prompt += f"\n\nUser's additional instruction: {message}"
+    else:
+        prompt = f"{memory_context}{message}"
 
+    # ── 5. Run the agent ──
     try:
-        print(f"User query (prompt): {prompt[:200]}...")
-        # Run agent in async loop
+        print(f"User query (prompt): {prompt[:300]}...")
         response = await agent.run(prompt, session=session)
-        print(f"Agent response: {response.text}")
+        reply_text = response.text
+        print(f"Agent response: {reply_text[:200]}")
+
+        # ── 6. Store this turn in long-term memory ──
+        if memory and message.strip() and reply_text.strip():
+            memory.add_memory(
+                user_message=message,
+                cherry_reply=reply_text,
+                session_id=session_id
+            )
+
         return ChatResponseModel(
-            response=response.text,
+            response=reply_text,
             session_id=session_id
         )
     except Exception as e:
@@ -175,5 +236,4 @@ async def chat(
 
 if __name__ == "__main__":
     import uvicorn
-    # Run server locally on port 8000
     uvicorn.run(app, host="127.0.0.1", port=8000)

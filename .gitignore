@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# === Cherry Long-Term Memory DB ===
+cherry_memory/
+
 # === Python ===
 __pycache__/
 *.py[cod]
